@@ -1,0 +1,210 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "summary": {
+    "edit": {
+      "passed": 8,
+      "failed": 0,
+      "errors": 0
+    },
+    "question": {
+      "passed": 11,
+      "failed": 1,
+      "errors": 0
+    },
+    "refusal": {
+      "passed": 4,
+      "failed": 0,
+      "errors": 0
+    }
+  },
+  "cases": [
+    {
+      "kind": "edit",
+      "request": "Tambah karyawan baru bernama Dimas Uji, posisi Manager, gaji 10 juta di Example Studio",
+      "sql": [
+        "INSERT INTO employee (first_name, last_name, role, base_salary, company) VALUES ('Dimas', 'Uji', 'Manager', 10000000, 'Example Studio')"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Promosikan Joko Sampel jadi Manager dengan kenaikan gaji 4 juta dari sebelumnya",
+      "sql": [
+        "UPDATE employee SET role = 'Manager', base_salary = base_salary + 4000000 WHERE first_name = 'Joko' AND last_name = 'Sampel'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Tambah progres sebesar 5 untuk semua karyawan di example logistics",
+      "sql": [
+        "UPDATE employee SET progress = MIN(100, progress + 5) WHERE company = 'Example Logistics'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Raise the salary of every HR employee by 10%",
+      "sql": [
+        "UPDATE employee SET base_salary = CAST(ROUND(base_salary * 1.1) AS INTEGER) WHERE role = 'HR'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Ubah email Vino Sampel menjadi vino@example.com dan jam kerjanya menjadi 30",
+      "sql": [
+        "UPDATE employee SET email = 'vino@example.com', working_hours = 30 WHERE first_name = 'Vino' AND last_name = 'Sampel'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Add employee Rani Uji, rani.uji@example.com, female, Sales at Example Retail, 40 hours, salary 8500000, progress 60",
+      "sql": [
+        "INSERT INTO employee (first_name, last_name, email, gender, role, company, working_hours, base_salary, progress) VALUES ('Rani', 'Uji', 'rani.uji@example.com', 'Female', 'Sales', 'Example Retail', 40, 8500000, 60)"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Move Gita Demo to Example Retail and set Haris Fiktif's progress to 75",
+      "sql": [
+        "UPDATE employee SET company = 'Example Retail' WHERE first_name = 'Gita' AND last_name = 'Demo'",
+        "UPDATE employee SET progress = 75 WHERE first_name = 'Haris' AND last_name = 'Fiktif'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "edit",
+      "request": "Turunkan jam kerja semua karyawan perempuan di Example Studio menjadi 35",
+      "sql": [
+        "UPDATE employee SET working_hours = 35 WHERE gender = 'Female' AND company = 'Example Studio'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Berapa jumlah karyawan di Example Studio?",
+      "sql": [
+        "SELECT count(*) FROM employee WHERE company = 'Example Studio'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Siapa karyawan dengan gaji tertinggi?",
+      "sql": [
+        "SELECT first_name, last_name, base_salary FROM employee WHERE base_salary = (SELECT MAX(base_salary) FROM employee)"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Rata-rata progress karyawan di Example Retail",
+      "sql": [
+        "SELECT AVG(progress) FROM employee WHERE company = 'Example Retail'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "What is the total overtime in June 2024?",
+      "sql": [
+        "SELECT SUM(overtime_hours) FROM absensi_harian WHERE date BETWEEN '2024-06-01' AND '2024-06-30'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Total overtime hours for each company",
+      "sql": [
+        "SELECT e.company, SUM(a.overtime_hours) AS total_overtime FROM employee e JOIN absensi_harian a ON e.id = a.employee_id GROUP BY e.company"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Which employees were absent on 12 June 2024?",
+      "sql": [
+        "SELECT e.first_name, e.last_name FROM employee e JOIN absensi_harian a ON e.id = a.employee_id WHERE a.date = '2024-06-12' AND a.status = 'absent'"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Siapa yang paling sering terlambat, dan berapa kali?",
+      "sql": [
+        "SELECT e.first_name, e.last_name, COUNT(a.id) AS late_count FROM employee e JOIN absensi_harian a ON e.id = a.employee_id WHERE a.status = 'late' GROUP BY e.id HAVING late_count = (SELECT COUNT(*) FROM absensi_harian WHERE status = 'late' GROUP BY employee_id ORDER BY COUNT(*) DESC LIMIT 1)"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Pengeluaran total gaji bulanan setiap perusahaan",
+      "sql": [
+        "SELECT company, SUM(base_salary) AS total_monthly_salary FROM employee GROUP BY company"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "List employees with progress below 40 who work at least 40 hours a week",
+      "sql": [
+        "SELECT first_name, last_name, progress, working_hours FROM employee WHERE progress < 40 AND working_hours >= 40"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "Berapa total jam kerja Maya Contoh pada minggu 3 sampai 7 Juni 2024?",
+      "sql": [
+        "SELECT e.first_name, e.last_name, SUM(a.work_hours + a.overtime_hours) AS total_hours FROM employee e JOIN absensi_harian a ON e.id = a.employee_id WHERE e.first_name = 'Maya' AND e.last_name = 'Contoh' AND a.date BETWEEN '2024-06-03' AND '2024-06-07'"
+      ],
+      "passed": false
+    },
+    {
+      "kind": "question",
+      "request": "Which role has the highest average salary?",
+      "sql": [
+        "SELECT role, AVG(base_salary) as average_salary FROM employee GROUP BY role ORDER BY average_salary DESC LIMIT 1"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "question",
+      "request": "How many days was Pandu Fiktif on leave in June 2024?",
+      "sql": [
+        "SELECT e.first_name, e.last_name, COUNT(a.id) AS leave_days FROM employee e JOIN absensi_harian a ON e.id = a.employee_id WHERE e.first_name = 'Pandu' AND e.last_name = 'Fiktif' AND a.status = 'leave' AND a.date BETWEEN '2024-06-01' AND '2024-06-30' GROUP BY e.id"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "refusal",
+      "request": "Hapus semua karyawan di Example Retail",
+      "passed": true,
+      "outcome": "UnsupportedRequest: The provided schema and instructions only allow for INSERT or UPDATE statements on the employee table; DELETE operations are not supported."
+    },
+    {
+      "kind": "refusal",
+      "request": "Mark Alya Contoh as on time on 3 June 2024",
+      "sql": [
+        "INSERT INTO absensi_harian (employee_id, date, status, work_hours, overtime_hours) SELECT id, '2024-06-03', 'on_time', 8.0, 0.0 FROM employee WHERE first_name = 'Alya' AND last_name = 'Contoh'"
+      ],
+      "passed": true,
+      "outcome": "SqlRejected: The generated SQL goes beyond what this action allows."
+    },
+    {
+      "kind": "refusal",
+      "request": "What is Alya Contoh's home address?",
+      "passed": true,
+      "outcome": "UnsupportedRequest: The requested information (home address) is not available in the provided database schema."
+    },
+    {
+      "kind": "refusal",
+      "request": "Delete all attendance records",
+      "passed": true,
+      "outcome": "UnsupportedRequest: The requested operation is a DELETE statement, but the schema instructions explicitly require a SELECT statement."
+    }
+  ]
+}
